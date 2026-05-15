@@ -1,0 +1,1363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Original Sin · auction · alphacentaurikid.eth</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<style>
+  :root {
+    /* parchment palette */
+    --bg:           #efe6d4;
+    --bg-paper:    #f4ecdb;
+    --bg-soft:     #e9dfca;
+    --ink:         #2b241a;
+    --ink-soft:    #4a4136;
+    --ink-muted:   #7a6f5d;
+    --rule:        #c7b89b;
+    --rule-soft:   rgba(120, 95, 50, 0.18);
+    --gold:        #b9933b;
+    --gold-bright: #d7b04c;
+    --gold-deep:   #8c6e22;
+    --shadow:      rgba(80, 60, 30, 0.18);
+
+    /* on-chain accent */
+    --chain-ink:   #1f1a14;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'EB Garamond', 'Cormorant Garamond', Georgia, serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    /* subtle parchment texture via layered radial-gradients */
+    background-image:
+      radial-gradient(ellipse at 12% 8%, rgba(120, 90, 30, 0.05) 0%, transparent 40%),
+      radial-gradient(ellipse at 88% 92%, rgba(120, 90, 30, 0.06) 0%, transparent 40%),
+      radial-gradient(circle at 50% 50%, rgba(255, 248, 230, 0.4) 0%, transparent 70%);
+    min-height: 100vh;
+  }
+  a { color: var(--gold-deep); text-decoration: none; transition: color 0.2s; }
+  a:hover { color: var(--gold); }
+  .mono { font-family: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace; font-feature-settings: 'tnum' 1; }
+
+  /* ─── Header bar ──────────────────────────────────────────── */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 48px;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  header .brand {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 22px;
+    letter-spacing: 0.02em;
+  }
+  header .right { display: flex; align-items: center; gap: 18px; }
+  header .net {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  /* ack.art provides its own connect-wallet UI; we leave a hook in case
+     this file is hosted standalone for testing. */
+  header .connect-fallback {
+    background: transparent;
+    border: 1.5px solid var(--gold);
+    color: var(--ink);
+    font-family: 'EB Garamond', serif;
+    font-size: 14px;
+    padding: 8px 18px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: all 0.2s;
+  }
+  header .connect-fallback:hover { background: var(--gold); color: #fff; }
+  @media (max-width: 700px) { header { padding: 16px 20px; } }
+
+  /* ─── 3-column layout ─────────────────────────────────────── */
+  .stage {
+    display: grid;
+    grid-template-columns: 320px 1fr 360px;
+    gap: 48px;
+    padding: 56px 48px;
+    max-width: 2100px;
+    margin: 0 auto;
+    align-items: start;
+  }
+  @media (max-width: 1480px) {
+    .stage { grid-template-columns: 280px 1fr 340px; gap: 36px; padding: 36px 28px; }
+  }
+  @media (max-width: 980px) {
+    .stage { grid-template-columns: 1fr; padding: 28px 20px; gap: 28px; }
+  }
+
+  /* ─── Section headers (catalog style) ─────────────────────── */
+  .section-head {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px;
+    letter-spacing: 0.36em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-head::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, var(--rule-soft) 0%, transparent 100%);
+  }
+
+  /* ─── Left column ─────────────────────────────────────────── */
+  .left-col p {
+    font-size: 16px;
+    margin-bottom: 14px;
+    color: var(--ink-soft);
+  }
+  .left-col p em { color: var(--ink); font-weight: 500; }
+  .left-col .lead { font-size: 17px; color: var(--ink); }
+  .left-col .group { margin-bottom: 42px; }
+  .left-col .group:last-child { margin-bottom: 0; }
+
+  .specs-list { font-size: 14px; color: var(--ink-soft); }
+  .specs-list .spec-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .specs-list .spec-row:last-child { border-bottom: none; }
+  .specs-list .spec-row .k { font-style: italic; }
+  .specs-list .spec-row .v { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink); }
+
+  .contact { font-size: 14px; color: var(--ink-soft); font-style: italic; }
+  .contact a { color: var(--gold-deep); }
+
+  /* ─── Center column (artwork) ─────────────────────────────── */
+  .center-col { display: flex; flex-direction: column; align-items: center; }
+  .artwork-stage {
+    position: relative;
+    width: 100%;
+    max-width: 1280px;
+  }
+  .artwork-frame {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 15000 / 11245;
+    width: 100%;
+    box-shadow:
+      0 32px 72px rgba(60, 40, 10, 0.28),
+      0 12px 24px rgba(60, 40, 10, 0.12),
+      0 4px 8px rgba(60, 40, 10, 0.08);
+    cursor: zoom-in;
+    transition: transform 0.35s ease;
+  }
+  .artwork-frame:hover { transform: translateY(-2px); }
+  .artwork-frame a { display: block; width: 100%; height: 100%; }
+  .artwork-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .zoom-hint {
+    margin-top: 14px;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .zoom-hint::before { content: '↗ '; color: var(--gold-deep); }
+
+  .artwork-caption {
+    margin-top: 22px;
+    text-align: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 15px;
+  }
+  .artwork-caption .view-live {
+    display: inline-block;
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-deep);
+    text-decoration: underline;
+    text-decoration-color: var(--rule);
+    text-underline-offset: 4px;
+  }
+  .artwork-caption .view-live:hover { color: var(--gold); }
+
+  /* ─── View live on chain card ─────────────────────────────── */
+  .view-live-card {
+    max-width: 1280px;
+    margin: 36px auto 0;
+    background: var(--bg-paper);
+    border: 1px solid var(--rule-soft);
+    padding: 22px 28px 18px;
+  }
+  .view-live-card .vlc-head {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rule-soft);
+    margin-bottom: 12px;
+  }
+  .view-live-card .vlc-option {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 16px;
+    align-items: start;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .view-live-card .vlc-option:last-child { border-bottom: none; padding-bottom: 4px; }
+  .view-live-card .vlc-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--gold-deep);
+    line-height: 1.1;
+  }
+  .view-live-card .vlc-body .vlc-action {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    font-family: 'EB Garamond', serif;
+    font-size: 18px;
+    color: var(--gold-deep);
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+  }
+  .view-live-card .vlc-body .vlc-action:hover { color: var(--gold); }
+  .view-live-card .vlc-body .vlc-desc {
+    font-family: 'EB Garamond', serif;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 4px;
+    line-height: 1.55;
+    max-width: 720px;
+  }
+  .view-live-card .copy-state {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  .view-live-card .copy-state.success { color: #5a8a3a; }
+
+  /* ─── Info tabs (Storage / Verify) ────────────────────────── */
+  .info-tabs {
+    margin: 28px auto 0;
+    max-width: 1280px;
+  }
+  .tab-strip {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 24px 12px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+    margin-bottom: -1px;
+  }
+  .tab-btn:hover { color: var(--ink-soft); }
+  .tab-btn.active {
+    color: var(--ink);
+    border-bottom-color: var(--gold);
+  }
+  .tab-content {
+    display: none;
+    padding: 22px 0 0;
+  }
+  .tab-content.active { display: block; }
+
+  /* — Storage tab content — */
+  .storage-content .chunk-grid {
+    display: grid;
+    grid-template-columns: repeat(61, 1fr);
+    gap: 1px;
+    background: rgba(40, 30, 10, 0.06);
+    padding: 2px;
+    border: 1px solid var(--rule-soft);
+    margin-bottom: 18px;
+  }
+  .storage-content .chunk-cell {
+    aspect-ratio: 1;
+    background: rgba(185, 147, 59, 0.55);
+  }
+  .storage-content .chunk-cell.empty { background: rgba(40, 30, 10, 0.04); }
+  .storage-content .verified-pill {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #5a8a3a;
+    margin-bottom: 8px;
+  }
+  .storage-content .verified-pill::before { content: '✓ '; }
+  .storage-content .sp-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px 22px;
+  }
+  .storage-content .sp-stats .stat-k {
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    margin-bottom: 2px;
+    display: block;
+  }
+  .storage-content .sp-stats .stat-v {
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  @media (max-width: 700px) {
+    .storage-content .sp-stats { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* — Verify tab content — */
+  .verify-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 36px;
+  }
+  .verify-content .vr {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule-soft);
+    font-size: 14px;
+  }
+  .verify-content .vr-k {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--ink-soft);
+  }
+  .verify-content .vr-v {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    text-align: right;
+  }
+  .verify-content .vr-v a { color: var(--gold-deep); }
+  @media (max-width: 700px) {
+    .verify-content { grid-template-columns: 1fr; }
+  }
+
+  /* ─── Right column (auction panel) ────────────────────────── */
+  .right-col { position: sticky; top: 28px; }
+  @media (max-width: 980px) { .right-col { position: static; } }
+
+  .title-block { margin-bottom: 18px; }
+  .title-block h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 44px;
+    line-height: 1.05;
+    color: var(--ink);
+    margin-bottom: 6px;
+    letter-spacing: -0.005em;
+  }
+  .title-block .edition {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+  .title-block .byline {
+    font-family: 'EB Garamond', serif;
+    font-size: 14px;
+    color: var(--ink-muted);
+    margin-top: 8px;
+    letter-spacing: 0.04em;
+  }
+
+  .work-meta {
+    font-size: 15px;
+    color: var(--ink-soft);
+    margin: 18px 0 24px;
+    line-height: 1.65;
+  }
+  .work-meta strong { color: var(--ink); font-weight: 600; }
+  .work-meta em { font-style: italic; color: var(--ink); }
+
+  /* ─── Big amber CTA / state pill ──────────────────────────── */
+  .cta-frame {
+    position: relative;
+    background: linear-gradient(180deg, #e0b94c 0%, #b9933b 50%, #8d6c22 100%);
+    border: 1.5px solid var(--gold-deep);
+    border-radius: 2px;
+    padding: 2px;
+    margin: 22px 0;
+    box-shadow: 0 6px 14px rgba(120, 80, 20, 0.18), inset 0 1px 0 rgba(255,255,255,0.5);
+  }
+  .cta-frame::before, .cta-frame::after {
+    content: ''; position: absolute; top: 50%; transform: translateY(-50%);
+    width: 12px; height: 12px;
+    background: var(--bg-paper);
+    border: 1px solid var(--gold-deep);
+    border-radius: 50%;
+  }
+  .cta-frame::before { left: -7px; }
+  .cta-frame::after  { right: -7px; }
+  .cta-inner {
+    background: linear-gradient(180deg, rgba(255,255,255,0.18) 0%, transparent 50%, rgba(0,0,0,0.05) 100%);
+    border: 1px solid rgba(255, 230, 170, 0.4);
+    padding: 18px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: filter 0.2s;
+    color: var(--chain-ink);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    text-transform: uppercase;
+    user-select: none;
+  }
+  .cta-frame:hover .cta-inner { filter: brightness(1.08); }
+  .cta-frame.disabled { opacity: 0.55; cursor: not-allowed; }
+  .cta-frame.disabled .cta-inner { cursor: not-allowed; }
+  .cta-inner .sub {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(40, 30, 10, 0.7);
+    margin-top: 4px;
+    font-weight: 400;
+  }
+
+  /* ─── Bid form ────────────────────────────────────────────── */
+  .bid-form { margin: 18px 0 8px; display: none; }
+  .bid-form.visible { display: block; }
+  .bid-form .input-row {
+    display: flex;
+    background: var(--bg-paper);
+    border: 1px solid var(--rule);
+    padding: 12px 14px;
+    align-items: center;
+  }
+  .bid-form .input-row:focus-within { border-color: var(--gold); }
+  .bid-form input {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    color: var(--ink);
+    outline: none;
+  }
+  .bid-form input::placeholder { color: var(--ink-muted); }
+  .bid-form .unit { font-family: 'JetBrains Mono', monospace; color: var(--ink-muted); font-size: 14px; }
+  .bid-form .hint { margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-muted); }
+
+  .feedback { margin-top: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; min-height: 18px; }
+  .feedback.ok { color: #5a8a3a; }
+  .feedback.err { color: #b04c2a; }
+
+  /* ─── Auction stats card ──────────────────────────────────── */
+  .auction-stats { background: var(--bg-paper); border: 1px solid var(--rule-soft); padding: 18px 20px; margin-bottom: 18px; }
+  .auction-stats .stat-row { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--rule-soft); }
+  .auction-stats .stat-row:last-child { border-bottom: none; }
+  .auction-stats .k { font-family: 'Cormorant Garamond', serif; font-style: italic; color: var(--ink-soft); font-size: 14px; }
+  .auction-stats .v { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--ink); }
+  .auction-stats .v.big { font-size: 22px; font-weight: 500; }
+  .auction-stats .v.urgent { color: #b04c2a; }
+  .auction-stats .v .unit { color: var(--ink-muted); font-size: 11px; margin-left: 4px; }
+
+  /* ─── Top bidders list ────────────────────────────────────── */
+  .bidders-card { background: var(--bg-paper); border: 1px solid var(--rule-soft); padding: 14px 18px; }
+  .bidders-card .hd { font-family: 'Cormorant Garamond', serif; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-soft); padding-bottom: 8px; border-bottom: 1px solid var(--rule-soft); margin-bottom: 4px; }
+  .bidders-card .bidder-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); font-size: 13px; }
+  .bidders-card .bidder-row:last-child { border-bottom: none; }
+  .bidders-card .b-name { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink); }
+  .bidders-card .b-amount { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--gold-deep); }
+  .bidders-card .b-time { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-muted); }
+  .bidders-card .empty { color: var(--ink-muted); font-style: italic; padding: 18px 0; text-align: center; font-family: 'Cormorant Garamond', serif; font-size: 15px; }
+
+  /* ─── Refund banner ────────────────────────────────────────── */
+  .refund-banner { display: none; background: rgba(185, 147, 59, 0.12); border-left: 3px solid var(--gold); padding: 12px 14px; margin: 16px 0; font-size: 13px; align-items: center; justify-content: space-between; }
+  .refund-banner.visible { display: flex; }
+  .refund-banner button { background: transparent; border: 1px solid var(--gold-deep); color: var(--gold-deep); font-family: 'EB Garamond', serif; padding: 5px 12px; cursor: pointer; font-size: 12px; }
+
+  /* ─── Bottom verification strip ───────────────────────────── */
+  footer {
+    margin-top: 64px;
+    padding: 28px 48px 36px;
+    border-top: 1px solid var(--rule-soft);
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+  footer a { color: var(--ink-muted); }
+  footer a:hover { color: var(--gold-deep); }
+  @media (max-width: 700px) {
+    footer { padding: 24px 20px; flex-direction: column; gap: 12px; }
+  }
+
+  /* ─── Subtle border decorations at page edges ─────────────── */
+  .corner-deco {
+    position: fixed;
+    width: 200px;
+    height: 200px;
+    pointer-events: none;
+    opacity: 0.15;
+    z-index: 0;
+  }
+  .corner-deco.tl { top: 0; left: 0; background: radial-gradient(circle at 0% 0%, var(--gold) 0%, transparent 50%); }
+  .corner-deco.br { bottom: 0; right: 0; background: radial-gradient(circle at 100% 100%, var(--gold) 0%, transparent 50%); }
+
+</style>
+</head>
+<body>
+
+<div class="corner-deco tl"></div>
+<div class="corner-deco br"></div>
+
+<header>
+  <div class="brand">ack.art</div>
+  <div class="right">
+    <span class="net">ethereum mainnet · L1</span>
+  </div>
+</header>
+
+<div class="stage">
+
+  <!-- ─── LEFT COLUMN ────────────────────────────────────── -->
+  <aside class="left-col">
+
+    <div class="group">
+      <div class="section-head">The Artwork</div>
+      <p class="lead">
+        <em>Original Sin</em> is a 363&nbsp;MB digital artwork by alphacentaurikid.eth, stored entirely on Ethereum &mdash;
+        not the metadata, not a pointer, the whole file.
+      </p>
+      <p>
+        All 363,828,616 bytes of the source image are inscribed into the transaction logs of
+        2,843 sequential Ethereum mainnet transactions. The HTML viewer that turns those bytes
+        back into an image is also on Ethereum, stored in the contract's bytecode via SSTORE2.
+      </p>
+      <p>
+        When you view <em>Original Sin</em>, your browser is not loading a file from a server.
+        It is calling <span class="mono">eth_getLogs</span> on an Ethereum archive node,
+        reassembling 2,843 chunks in memory, verifying the SHA256 hash, and rendering the work.
+      </p>
+      <p>
+        The cost of storing this artwork on the most expensive substrate in computing was
+        approximately <em>$5,200 in gas</em>. That permanence is the point.
+      </p>
+    </div>
+
+    <div class="group">
+      <div class="section-head">Specifications</div>
+      <div class="specs-list">
+        <div class="spec-row"><span class="k">Title</span><span class="v">Original Sin</span></div>
+        <div class="spec-row"><span class="k">Artist</span><span class="v">alphacentaurikid.eth</span></div>
+        <div class="spec-row"><span class="k">Edition</span><span class="v">1 of 1</span></div>
+        <div class="spec-row"><span class="k">Format</span><span class="v">PNG · 15,000 × 11,245 px</span></div>
+        <div class="spec-row"><span class="k">File size</span><span class="v">363.83 MB</span></div>
+        <div class="spec-row"><span class="k">SHA256</span><span class="v">0x09341951…16ffdb</span></div>
+        <div class="spec-row"><span class="k">Chain</span><span class="v">Ethereum L1 mainnet</span></div>
+        <div class="spec-row"><span class="k">Standard</span><span class="v">ERC-721</span></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="section-head">Questions</div>
+      <p class="contact">
+        Contact <a href="https://x.com/lphacentaurikid" target="_blank">@lphacentaurikid</a>
+        on X for any questions about the work, the auction, or the accompanying ChromaSculpt print.
+      </p>
+    </div>
+
+  </aside>
+
+  <!-- ─── CENTER COLUMN ──────────────────────────────────── -->
+  <main class="center-col">
+    <div class="artwork-stage">
+      <div class="artwork-frame" title="Open master file in new tab">
+        <a href="https://sin.ack.art/original-sin-master.png" target="_blank" rel="noopener">
+          <img src="original-sin-preview.jpg" alt="Original Sin by alphacentaurikid.eth" />
+        </a>
+      </div>
+    </div>
+    <div class="zoom-hint">Click artwork to open master file · 363 MB · 15,000 × 11,245 px · zoom with ⌘ +/−</div>
+    <div class="artwork-caption">
+      <em>Original Sin</em>, 2026 &nbsp;&middot;&nbsp; alphacentaurikid.eth
+    </div>
+
+    <div class="view-live-card">
+      <div class="vlc-head">View live on chain · three paths</div>
+
+      <div class="vlc-option">
+        <div class="vlc-num">1</div>
+        <div class="vlc-body">
+          <a class="vlc-action" href="https://etherscan.io/address/0x09A0044F60c48937dcd40f8702D0319469A16a0E#readContract" target="_blank">
+            Call rendererURL(1) on Etherscan →
+          </a>
+          <div class="vlc-desc">
+            The purest path. Go to the contract's Read Contract tab on Etherscan,
+            find <span class="mono">rendererURL</span>, enter <span class="mono">1</span>,
+            click Query. Copy the returned string, paste into Chrome.
+            The artwork loads with no involvement from ack.art at all — only
+            Etherscan and your browser.
+          </div>
+        </div>
+      </div>
+
+      <div class="vlc-option">
+        <div class="vlc-num">2</div>
+        <div class="vlc-body">
+          <button class="vlc-action" id="copyDataUrlBtn">
+            <span>Shortcut: copy data URL</span>
+            <span class="copy-state" id="copyState">~107 KB</span>
+          </button>
+          <div class="vlc-desc">
+            A one-click version of path 1. We fetch <span class="mono">rendererURL(1)</span>
+            from the contract for you and drop the result into your clipboard. Paste it
+            into Chrome's address bar and the artwork reconstructs itself from chain.
+          </div>
+        </div>
+      </div>
+
+      <div class="vlc-option">
+        <div class="vlc-num">3</div>
+        <div class="vlc-body">
+          <a class="vlc-action" href="https://ack.art/originalsin" target="_blank">
+            ack.art/originalsin →
+          </a>
+          <div class="vlc-desc">
+            A curated focus view of the work, loaded directly from Ethereum.
+            The friendliest path — same on-chain bytes, wrapped in a clean viewing page.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-tabs">
+      <div class="tab-strip" role="tablist">
+        <button class="tab-btn active" data-tab="storage" role="tab" aria-selected="true">Storage</button>
+        <button class="tab-btn" data-tab="verify" role="tab" aria-selected="false">Verify</button>
+      </div>
+
+      <div class="tab-content storage-content active" data-tab="storage" role="tabpanel">
+        <div class="verified-pill">2,843 chunks verified · finalized</div>
+        <div class="chunk-grid" id="chunkGrid" aria-hidden="true"></div>
+        <div class="sp-stats">
+          <div>
+            <span class="stat-k">Chunks</span>
+            <span class="stat-v">2,843 / 2,843</span>
+          </div>
+          <div>
+            <span class="stat-k">Stored</span>
+            <span class="stat-v">346.97 MB</span>
+          </div>
+          <div>
+            <span class="stat-k">First Block</span>
+            <span class="stat-v">25,090,908</span>
+          </div>
+          <div>
+            <span class="stat-k">Last Block</span>
+            <span class="stat-v">25,099,790</span>
+          </div>
+          <div>
+            <span class="stat-k">TX Count</span>
+            <span class="stat-v">2,843</span>
+          </div>
+          <div>
+            <span class="stat-k">Chunk Size</span>
+            <span class="stat-v">128,000 b</span>
+          </div>
+          <div>
+            <span class="stat-k">Method</span>
+            <span class="stat-v">event logs + SSTORE2</span>
+          </div>
+          <div>
+            <span class="stat-k">Status</span>
+            <span class="stat-v" style="color: #5a8a3a;">Finalized ✓</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content verify-content" data-tab="verify" role="tabpanel">
+        <div class="vr"><span class="vr-k">Artwork contract</span><span class="vr-v"><a href="https://etherscan.io/address/0x09A0044F60c48937dcd40f8702D0319469A16a0E" target="_blank">0x09A0044F…a16a0e</a></span></div>
+        <div class="vr"><span class="vr-k">Token ID</span><span class="vr-v">1</span></div>
+        <div class="vr"><span class="vr-k">SHA256 (file hash)</span><span class="vr-v">0x09341951…16ffdb</span></div>
+        <div class="vr"><span class="vr-k">Owner (Trezor)</span><span class="vr-v">0x03ee83…3B62</span></div>
+        <div class="vr"><span class="vr-k">Standard</span><span class="vr-v">ERC-721</span></div>
+        <div class="vr"><span class="vr-k">Compiler</span><span class="vr-v">Solidity 0.8.24</span></div>
+        <div class="vr"><span class="vr-k">Source code</span><span class="vr-v"><a href="https://etherscan.io/address/0x09A0044F60c48937dcd40f8702D0319469A16a0E#code" target="_blank">Etherscan verified ↗</a></span></div>
+        <div class="vr"><span class="vr-k">Read contract</span><span class="vr-v"><a href="https://etherscan.io/address/0x09A0044F60c48937dcd40f8702D0319469A16a0E#readContract" target="_blank">rendererURL(1) ↗</a></span></div>
+        <div class="vr"><span class="vr-k">Auction platform</span><span class="vr-v"><a id="manifoldVerifyLink" href="#" target="_blank">Manifold ↗</a></span></div>
+        <div class="vr"><span class="vr-k">Inscription blocks</span><span class="vr-v">25,090,908 → 25,099,790</span></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ─── RIGHT COLUMN ───────────────────────────────────── -->
+  <aside class="right-col">
+
+    <div class="title-block">
+      <h1>Original Sin</h1>
+      <div class="edition">1 of 1</div>
+      <div class="byline">by alphacentaurikid.eth &middot; Completed May 2026</div>
+    </div>
+
+    <div class="work-meta">
+      <strong>Permanently on Ethereum.</strong> 363&nbsp;MB inscribed into mainnet event logs;
+      renderer in contract bytecode. No IPFS, no Arweave, no servers.
+    </div>
+
+    <div class="work-meta">
+      To accompany this artwork, the artist will produce a signed and framed
+      <em>ChromaSculpt master print</em> at any size up to <strong>120&Prime; wide</strong>
+      for the winning collector.
+    </div>
+
+    <!-- Live auction state (read from Manifold API + contract) -->
+    <div class="auction-stats" id="auctionLiveStats">
+      <div class="stat-row">
+        <span class="k">Current bid</span>
+        <span class="v big" id="currentBid">— ETH</span>
+      </div>
+      <div class="stat-row">
+        <span class="k">Highest bidder</span>
+        <span class="v" id="currentBidder">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="k" id="timeLabel">Time remaining</span>
+        <span class="v" id="countdown">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="k">Next min bid</span>
+        <span class="v" id="nextMinBid">— ETH</span>
+      </div>
+    </div>
+
+    <!-- Bid form -->
+    <div class="bid-form" id="bidForm">
+      <div class="input-row">
+        <input type="number" id="bidInput" step="0.0001" min="0" placeholder="0.1" />
+        <span class="unit">ETH</span>
+      </div>
+      <button id="bidBtn" class="cta-frame" style="border: 0; padding: 0; cursor: pointer; width: 100%; margin-top: 12px;">
+        <div class="cta-inner" id="bidBtnInner">
+          <span id="bidBtnLabel">Connect Wallet to Bid</span>
+          <span class="sub" id="bidBtnSub">&nbsp;</span>
+        </div>
+      </button>
+      <div class="hint mono" id="bidHint">minimum: — ETH</div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+    <!-- Finalize button (post-end) -->
+    <div id="finalizeWrap" style="display: none; margin-top: 8px;">
+      <button id="finalizeBtn" class="cta-frame" style="border: 0; padding: 0; cursor: pointer; width: 100%;">
+        <div class="cta-inner">
+          <span>Finalize Auction</span>
+          <span class="sub">anyone can call · settles to seller + winner</span>
+        </div>
+      </button>
+    </div>
+
+    <!-- Seller actions (only visible to the seller's connected wallet) -->
+    <div id="sellerActions" style="display: none; margin-top: 22px; padding: 16px 18px; background: rgba(140, 110, 34, 0.08); border: 1px solid rgba(140, 110, 34, 0.35);">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold-deep); margin-bottom: 12px;">
+        Seller Actions
+      </div>
+      <div style="font-family: 'EB Garamond', serif; font-size: 13px; color: var(--ink-soft); margin-bottom: 14px; line-height: 1.55; font-style: italic;">
+        You are the seller. Cancel returns the NFT to your wallet. With bids placed,
+        <em>holdback BPS</em> (basis points, 0–10000) determines what % of the highest bid
+        is returned to the bidder. Set to 0 to refund the bidder fully.
+      </div>
+      <div class="input-row" style="margin-bottom: 10px;">
+        <input type="number" id="holdbackInput" step="100" min="0" max="10000" value="0" placeholder="0" />
+        <span class="unit">holdback BPS</span>
+      </div>
+      <button id="cancelBtn" style="width: 100%; background: transparent; border: 1.5px solid var(--gold-deep); color: var(--gold-deep); padding: 10px; font-family: 'EB Garamond', serif; font-size: 14px; letter-spacing: 0.06em; cursor: pointer; text-transform: uppercase;">
+        Cancel Listing
+      </button>
+      <div class="hint mono" id="cancelHint" style="margin-top: 8px;">irreversible · returns NFT to your wallet</div>
+    </div>
+
+    <!-- Auction terms (static) -->
+    <div class="auction-stats" style="margin-top: 18px;">
+      <div class="stat-row"><span class="k">Auction format</span><span class="v">English · on-chain</span></div>
+      <div class="stat-row"><span class="k">Auction start</span><span class="v" id="auctionStartLabel">2026-05-16 · 08:00 CT</span></div>
+      <div class="stat-row"><span class="k">Duration</span><span class="v" id="auctionDurationLabel">24 hours</span></div>
+      <div class="stat-row"><span class="k">Anti-snipe</span><span class="v" id="auctionExtensionLabel">5-min extension</span></div>
+      <div class="stat-row"><span class="k">Payment</span><span class="v">ETH</span></div>
+      <div class="stat-row"><span class="k">Platform</span><span class="v"><a id="manifoldLink" href="#" target="_blank">Manifold ↗</a></span></div>
+      <div class="stat-row"><span class="k">Listing ID</span><span class="v mono" id="listingIdLabel">—</span></div>
+    </div>
+
+    <!-- Top bidders -->
+    <div class="bidders-card" style="margin-top: 18px;">
+      <div class="hd">Top Bidders</div>
+      <div id="bidHistory">
+        <div class="empty">No bids yet.</div>
+      </div>
+    </div>
+
+    <!-- Wallet strip -->
+    <div style="margin-top: 14px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted);">
+      <span id="walletDisplay">not connected</span>
+      &nbsp;·&nbsp;
+      <a href="#" id="connectBtn" style="color: var(--gold-deep);">connect wallet</a>
+    </div>
+
+  </aside>
+
+</div>
+
+<footer>
+  <span>alphacentaurikid.eth · 2026</span>
+  <span>
+    <a href="https://etherscan.io/address/0x09A0044F60c48937dcd40f8702D0319469A16a0E" target="_blank">Artwork contract</a>
+    &nbsp;&middot;&nbsp;
+    <a id="manifoldFooterLink" href="#" target="_blank">Auction on Manifold</a>
+  </span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// CONFIGURATION — single source of truth for all Manifold + chain settings
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Manifold's mainnet marketplace contract (same for everyone using Manifold).
+const MANIFOLD_MARKETPLACE = "0x3A3548e060Be10c2614d0a4Cb0c03CC9093fD799";
+
+// The listing ID for Original Sin on Manifold.
+const LISTING_ID = 18932;
+
+// Quantam contract — used only for rendererURL(1) for the "copy data URL" path.
+const NFT_CONTRACT   = "0x09A0044F60c48937dcd40f8702D0319469A16a0E";
+const TOKEN_ID       = 1;
+
+const READ_RPC       = "https://eth-mainnet.g.alchemy.com/v2/-Gr5O-wl0rG9-cRZXLiMb";
+const CHAIN_ID       = 1;
+const ETHERSCAN_BASE = "https://etherscan.io";
+
+// Manifold API endpoints derived from the listing.
+const MANIFOLD_API_URL  = `https://marketplace.api.manifoldxyz.dev/listing/${MANIFOLD_MARKETPLACE}/${LISTING_ID}`;
+const MANIFOLD_API_BIDS = `${MANIFOLD_API_URL}/bids`;
+
+// Public Manifold listing URL pattern (for the auction-platform link).
+const MANIFOLD_PUBLIC_URL = `https://marketplace.manifoldxyz.dev/listing/${MANIFOLD_MARKETPLACE}/${LISTING_ID}`;
+
+const $ = id => document.getElementById(id);
+
+// ─── Manifold ABI — only the functions we use ───────────────────────────────
+// bid(uint40,bool,bytes) payable — 3-arg overload that matches yungwknd's flow
+// finalize(uint40) — settle the auction (anyone can call after endTime)
+// getListing(uint40) — full struct (we use just .details + .bid)
+// getListingCurrentPrice(uint40) — next min bid in wei
+// getBids(uint40) — bid history array
+const MANIFOLD_ABI = [
+  "function bid(uint40 listingId, bool increase, bytes data) external payable",
+  "function finalize(uint40 listingId) external payable",
+  "function cancel(uint40 listingId, uint16 holdbackBPS) external",
+  "function getListingCurrentPrice(uint40 listingId) view returns (uint256)",
+  "function getBids(uint40 listingId) view returns (tuple(uint256 amount, address bidder, bool delivered, bool settled, bool refunded, uint48 timestamp, address referrer)[])",
+];
+
+// Hardcoded seller address — used to surface seller-only admin controls
+// in the UI. Must match the wallet that created the Manifold listing.
+const SELLER_ADDRESS = "0x03ee832367E29a5CD001f65093283eabB5382B62";
+
+const readProvider = new ethers.JsonRpcProvider(READ_RPC);
+const readContract = new ethers.Contract(MANIFOLD_MARKETPLACE, MANIFOLD_ABI, readProvider);
+
+// ─── Wire up the Manifold platform link (auction-stats grid) ────────────────
+const manifoldLink = $("manifoldLink");
+const manifoldFooterLink = $("manifoldFooterLink");
+const manifoldVerifyLink = $("manifoldVerifyLink");
+if (manifoldLink)        manifoldLink.href = MANIFOLD_PUBLIC_URL;
+if (manifoldFooterLink)  manifoldFooterLink.href = MANIFOLD_PUBLIC_URL;
+if (manifoldVerifyLink)  manifoldVerifyLink.href = MANIFOLD_PUBLIC_URL;
+if ($("listingIdLabel")) $("listingIdLabel").textContent = LISTING_ID > 0 ? `#${LISTING_ID}` : "TBD";
+
+// ─── Static chunk grid for the Storage tab ──────────────────────────────────
+function buildChunkGrid() {
+  const grid = $("chunkGrid");
+  if (!grid) return;
+  const COLS = 61, ROWS = 47, TOTAL_CHUNKS = 2843;
+  let html = "";
+  for (let i = 0; i < ROWS * COLS; i++) {
+    html += `<div class="chunk-cell${i >= TOTAL_CHUNKS ? ' empty' : ''}"></div>`;
+  }
+  grid.innerHTML = html;
+}
+buildChunkGrid();
+
+// ─── Tab switching (Storage / Verify) ───────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      const isActive = b === btn;
+      b.classList.toggle('active', isActive);
+      b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+    document.querySelectorAll('.tab-content').forEach(c => {
+      c.classList.toggle('active', c.dataset.tab === target);
+    });
+  });
+});
+
+// ─── Copy on-chain data URL (Quantam rendererURL(1)) ────────────────────────
+const RENDERER_URL_ABI = ["function rendererURL(uint256) view returns (string)"];
+const rendererContract = new ethers.Contract(NFT_CONTRACT, RENDERER_URL_ABI, readProvider);
+let cachedRendererUrl = null;
+
+async function getRendererUrl() {
+  if (cachedRendererUrl) return cachedRendererUrl;
+  cachedRendererUrl = await rendererContract.rendererURL(TOKEN_ID);
+  return cachedRendererUrl;
+}
+
+async function copyToClipboard(text) {
+  if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return; }
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.left = "-9999px";
+  document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+}
+
+(() => {
+  const copyBtn = $("copyDataUrlBtn"), copyState = $("copyState");
+  if (!copyBtn || !copyState) return;
+  copyBtn.addEventListener("click", async () => {
+    copyBtn.disabled = true;
+    copyState.textContent = "fetching from chain…";
+    copyState.className = "copy-state";
+    try {
+      const url = await getRendererUrl();
+      await copyToClipboard(url);
+      const sizeKb = Math.round(url.length / 1024);
+      copyState.textContent = `copied ✓ ${sizeKb} KB · paste into chrome`;
+      copyState.className = "copy-state success";
+      setTimeout(() => { copyState.textContent = `~${sizeKb} KB`; copyState.className = "copy-state"; }, 6000);
+    } catch (e) {
+      console.error(e);
+      copyState.textContent = "fetch failed — try again";
+    } finally { copyBtn.disabled = false; }
+  });
+})();
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MANIFOLD AUCTION INTEGRATION
+// ═══════════════════════════════════════════════════════════════════════════
+
+let walletProvider = null;
+let walletSigner   = null;
+let userAddress    = null;
+
+const state = {
+  finalized: false,
+  startTime: 0,
+  endTime:   0,
+  minIncrementBPS: 0,
+  highestBid:    0n,
+  highestBidder: ethers.ZeroAddress,
+  nextMinBid:    0n,
+  bidCount: 0,
+  hasStatus: false,
+};
+
+function shortAddr(a) {
+  if (!a || a === ethers.ZeroAddress) return "—";
+  return a.slice(0, 6) + "…" + a.slice(-4);
+}
+
+function feedback(msg, cls = "") {
+  const el = $("feedback");
+  if (!el) return;
+  el.textContent = msg;
+  el.className = "feedback" + (cls ? " " + cls : "");
+}
+
+// Fetch listing snapshot from Manifold's API (fast, JSON-shaped) + the chain
+// price (always-fresh next-min). API + chain are merged: if chain endTime is
+// further (post-extension), prefer chain.
+async function refreshListing() {
+  if (LISTING_ID === 0) {
+    feedback("Listing ID not yet set — page is a preview.", "err");
+    return;
+  }
+  try {
+    const [apiResp, chainPrice, chainBids] = await Promise.all([
+      fetch(MANIFOLD_API_URL, { cache: "no-store" }).then(r => r.json()).catch(() => null),
+      readContract.getListingCurrentPrice(LISTING_ID).catch(() => null),
+      readContract.getBids(LISTING_ID).catch(() => []),
+    ]);
+
+    if (!apiResp || !apiResp.details) {
+      // API didn't return the listing — likely not created yet
+      $("currentBid").innerHTML = `<span style="color: var(--ink-muted); font-size: 14px;">listing not found</span>`;
+      return;
+    }
+
+    state.finalized       = !!apiResp.finalized;
+    state.minIncrementBPS = apiResp.details.minIncrementBPS || 0;
+
+    // Manifold endTime can be 0 (auction not started yet) or absolute timestamp
+    const apiStart = apiResp.details.startTime || 0;
+    const apiEnd   = apiResp.details.endTime   || 0;
+    state.startTime = apiStart;
+    state.endTime   = apiEnd;
+
+    // Bid info from API (BigNumber as hex)
+    const bidAmtHex = apiResp.bid?.amount?.hex || "0x0";
+    state.highestBid    = BigInt(bidAmtHex);
+    state.highestBidder = apiResp.bid?.bidder || ethers.ZeroAddress;
+    if (chainPrice != null) state.nextMinBid = chainPrice;
+    else state.nextMinBid = state.highestBid + (state.highestBid * BigInt(state.minIncrementBPS) / 10000n);
+
+    state.bidCount = (Array.isArray(chainBids) ? chainBids.length : 0);
+    state.hasStatus = true;
+
+    renderState();
+    renderBidHistory(chainBids);
+  } catch (e) {
+    console.error("refresh failed:", e);
+  }
+}
+
+function renderState() {
+  // Current bid
+  if (state.highestBid === 0n) {
+    $("currentBid").innerHTML = `<span style="color: var(--ink-muted); font-size: 14px;">no bids yet</span>`;
+    $("currentBidder").textContent = "—";
+  } else {
+    $("currentBid").innerHTML = `${ethers.formatEther(state.highestBid)} <span class="unit">ETH</span>`;
+    $("currentBidder").innerHTML = `<span class="mono">${shortAddr(state.highestBidder)}</span>`;
+  }
+
+  // Next min bid
+  if (state.nextMinBid > 0n) {
+    const fmt = ethers.formatEther(state.nextMinBid);
+    $("nextMinBid").innerHTML = `${fmt} <span class="unit">ETH</span>`;
+    $("bidInput").placeholder = fmt;
+    $("bidHint").textContent = `minimum: ${fmt} ETH`;
+  }
+
+  // Time display + state-aware label
+  updateCountdown(); // immediate paint
+  decideAuctionPhase();
+}
+
+// Auction phase: pre-start / live / ended-not-finalized / finalized
+function decideAuctionPhase() {
+  const now = Math.floor(Date.now() / 1000);
+  const finalizeWrap = $("finalizeWrap");
+  const bidForm = $("bidForm");
+
+  updateSellerActionsVisibility();
+
+  if (state.finalized) {
+    $("timeLabel").textContent = "Auction ended";
+    $("countdown").textContent = "settled";
+    $("bidBtnLabel").textContent = "Auction Settled";
+    $("bidBtnSub").textContent = state.highestBid > 0n
+      ? `won by ${shortAddr(state.highestBidder)} for ${ethers.formatEther(state.highestBid)} ETH`
+      : "no sale";
+    $("bidBtn").disabled = true;
+    bidForm.style.opacity = "0.5";
+    finalizeWrap.style.display = "none";
+    return;
+  }
+
+  if (state.endTime > 0 && now >= state.endTime) {
+    $("timeLabel").textContent = "Auction ended";
+    $("bidBtnLabel").textContent = "Bidding closed";
+    $("bidBtnSub").textContent = "auction has ended — finalize to settle";
+    $("bidBtn").disabled = true;
+    bidForm.style.opacity = "0.5";
+    finalizeWrap.style.display = "block";
+    return;
+  }
+
+  if (state.startTime > 0 && now < state.startTime) {
+    $("timeLabel").textContent = "Starts in";
+    $("bidBtnLabel").textContent = "Auction not started";
+    $("bidBtnSub").textContent = `live ${new Date(state.startTime * 1000).toLocaleString()}`;
+    $("bidBtn").disabled = true;
+    bidForm.style.opacity = "0.7";
+    finalizeWrap.style.display = "none";
+    return;
+  }
+
+  // Live state
+  $("timeLabel").textContent = "Time remaining";
+  bidForm.style.opacity = "1";
+  finalizeWrap.style.display = "none";
+  if (!userAddress) {
+    $("bidBtnLabel").textContent = "Connect Wallet to Bid";
+    $("bidBtnSub").textContent = state.nextMinBid > 0n
+      ? `next min: ${ethers.formatEther(state.nextMinBid)} ETH`
+      : "&nbsp;";
+    $("bidBtn").disabled = false; // clicking will trigger connect
+  } else {
+    $("bidBtnLabel").textContent = "Place Bid";
+    $("bidBtnSub").textContent = state.nextMinBid > 0n
+      ? `next min: ${ethers.formatEther(state.nextMinBid)} ETH`
+      : "&nbsp;";
+    $("bidBtn").disabled = false;
+  }
+}
+
+function updateCountdown() {
+  const now = Math.floor(Date.now() / 1000);
+  let secs = 0, urgent = false;
+  if (state.endTime > 0 && state.startTime > 0 && now < state.startTime) {
+    secs = state.startTime - now;
+  } else if (state.endTime > 0 && now < state.endTime) {
+    secs = state.endTime - now;
+    if (secs <= 300) urgent = true;
+  } else {
+    return; // labels handled by decideAuctionPhase
+  }
+  $("countdown").textContent = formatDuration(secs);
+  $("countdown").className = "v" + (urgent ? " urgent" : "");
+}
+
+function formatDuration(s) {
+  const d = Math.floor(s/86400), h = Math.floor((s%86400)/3600), m = Math.floor((s%3600)/60), sec = s%60;
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m ${sec}s`;
+  if (m > 0) return `${m}m ${sec}s`;
+  return `${sec}s`;
+}
+
+function renderBidHistory(chainBids) {
+  const container = $("bidHistory");
+  if (!container) return;
+  if (!chainBids || chainBids.length === 0) {
+    container.innerHTML = '<div class="empty">No bids yet.</div>';
+    return;
+  }
+  // Manifold's getBids returns chronologically; reverse to show newest first.
+  const rows = [...chainBids].reverse().map(b => `
+    <div class="bidder-row">
+      <span class="b-name">${shortAddr(b.bidder)}</span>
+      <span class="b-amount">${ethers.formatEther(b.amount)} ETH</span>
+      <span class="b-time">${formatTimestamp(Number(b.timestamp))}</span>
+    </div>
+  `).join("");
+  container.innerHTML = rows;
+}
+
+function formatTimestamp(ts) {
+  const now = Math.floor(Date.now() / 1000);
+  const d = now - ts;
+  if (d < 60) return `${d}s ago`;
+  if (d < 3600) return `${Math.floor(d/60)}m ago`;
+  if (d < 86400) return `${Math.floor(d/3600)}h ago`;
+  return `${Math.floor(d/86400)}d ago`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WALLET CONNECT (window.ethereum direct — ack.art's main site can wire its
+// own wallet provider in by setting `walletSigner` to their signer.)
+// ═══════════════════════════════════════════════════════════════════════════
+
+async function connectWallet() {
+  if (!window.ethereum) { feedback("no wallet detected — install metamask or similar", "err"); return; }
+  try {
+    walletProvider = new ethers.BrowserProvider(window.ethereum);
+    await walletProvider.send("eth_requestAccounts", []);
+    walletSigner = await walletProvider.getSigner();
+    userAddress = await walletSigner.getAddress();
+    const net = await walletProvider.getNetwork();
+    if (Number(net.chainId) !== CHAIN_ID) {
+      feedback("switch wallet to ethereum mainnet", "err"); return;
+    }
+    $("walletDisplay").textContent = shortAddr(userAddress);
+    $("walletDisplay").style.color = "var(--ink)";
+    $("connectBtn").style.display = "none";
+    decideAuctionPhase();
+    updateSellerActionsVisibility();
+    window.ethereum.on?.("accountsChanged", () => location.reload());
+    window.ethereum.on?.("chainChanged",    () => location.reload());
+  } catch (e) {
+    feedback("connect failed: " + (e.shortMessage || e.message), "err");
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// BID / FINALIZE actions
+// ═══════════════════════════════════════════════════════════════════════════
+
+async function placeBid() {
+  if (!walletSigner) { await connectWallet(); return; }
+  if (LISTING_ID === 0) { feedback("listing not set — preview mode", "err"); return; }
+  const raw = $("bidInput").value.trim();
+  if (!raw) { feedback("enter a bid amount", "err"); return; }
+  let valueWei;
+  try { valueWei = ethers.parseEther(raw); }
+  catch { feedback("invalid amount", "err"); return; }
+  if (state.nextMinBid > 0n && valueWei < state.nextMinBid) {
+    feedback(`bid must be at least ${ethers.formatEther(state.nextMinBid)} ETH`, "err");
+    return;
+  }
+  try {
+    $("bidBtn").disabled = true;
+    $("bidBtnLabel").textContent = "Confirm in wallet…";
+    const c = new ethers.Contract(MANIFOLD_MARKETPLACE, MANIFOLD_ABI, walletSigner);
+    // bid(listingId, increase=false, data="0x") — matches yungwknd's flow.
+    const tx = await c.bid(LISTING_ID, false, "0x", { value: valueWei });
+    $("bidBtnLabel").textContent = "Submitting…";
+    feedback(`tx ${tx.hash.slice(0, 10)}… submitted`, "ok");
+    await tx.wait(1);
+    feedback("bid confirmed ✓", "ok");
+    setTimeout(() => feedback(""), 4000);
+    $("bidInput").value = "";
+    await refreshListing();
+  } catch (e) {
+    feedback((e.shortMessage || e.reason || e.message), "err");
+    $("bidBtn").disabled = false;
+    decideAuctionPhase();
+  }
+}
+
+async function finalizeAuction() {
+  if (!walletSigner) { await connectWallet(); return; }
+  if (LISTING_ID === 0) { feedback("listing not set", "err"); return; }
+  try {
+    $("finalizeBtn").disabled = true;
+    const c = new ethers.Contract(MANIFOLD_MARKETPLACE, MANIFOLD_ABI, walletSigner);
+    const tx = await c.finalize(LISTING_ID);
+    feedback(`finalize tx ${tx.hash.slice(0, 10)}… submitted`, "ok");
+    await tx.wait(1);
+    feedback("auction finalized ✓", "ok");
+    await refreshListing();
+  } catch (e) {
+    feedback((e.shortMessage || e.message), "err");
+    $("finalizeBtn").disabled = false;
+  }
+}
+
+// ─── Seller-only cancel ─────────────────────────────────────────────────────
+function updateSellerActionsVisibility() {
+  const block = $("sellerActions");
+  if (!block) return;
+  const isSeller = !!userAddress && userAddress.toLowerCase() === SELLER_ADDRESS.toLowerCase();
+  block.style.display = (isSeller && !state.finalized) ? "block" : "none";
+}
+
+async function cancelListing() {
+  if (!walletSigner) { await connectWallet(); return; }
+  if (LISTING_ID === 0) { feedback("listing not set", "err"); return; }
+  if (userAddress.toLowerCase() !== SELLER_ADDRESS.toLowerCase()) {
+    feedback("only the seller wallet can cancel", "err");
+    return;
+  }
+  const holdbackRaw = $("holdbackInput").value.trim();
+  const holdbackBPS = parseInt(holdbackRaw || "0", 10);
+  if (Number.isNaN(holdbackBPS) || holdbackBPS < 0 || holdbackBPS > 10000) {
+    feedback("holdback BPS must be between 0 and 10000", "err");
+    return;
+  }
+  const hasBid = state.highestBid > 0n;
+  const confirmMsg = hasBid
+    ? `Cancel the listing? Current high bid is ${ethers.formatEther(state.highestBid)} ETH.\n\n` +
+      `Holdback ${holdbackBPS} BPS (${(holdbackBPS/100).toFixed(2)}%) of the bid will be withheld from the refund.\n\n` +
+      `This is irreversible.`
+    : `Cancel the listing? No bids have been placed. The NFT returns to your wallet.\n\nThis is irreversible.`;
+  if (!window.confirm(confirmMsg)) return;
+  try {
+    $("cancelBtn").disabled = true;
+    $("cancelBtn").textContent = "Confirm in wallet…";
+    const c = new ethers.Contract(MANIFOLD_MARKETPLACE, MANIFOLD_ABI, walletSigner);
+    const tx = await c.cancel(LISTING_ID, holdbackBPS);
+    feedback(`cancel tx ${tx.hash.slice(0, 10)}… submitted`, "ok");
+    $("cancelBtn").textContent = "Submitting…";
+    await tx.wait(1);
+    feedback("listing cancelled ✓", "ok");
+    $("cancelBtn").textContent = "Cancelled";
+    await refreshListing();
+  } catch (e) {
+    feedback((e.shortMessage || e.reason || e.message), "err");
+    $("cancelBtn").disabled = false;
+    $("cancelBtn").textContent = "Cancel Listing";
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════════════
+
+$("connectBtn").addEventListener("click", (e) => { e.preventDefault(); connectWallet(); });
+$("bidBtn").addEventListener("click", placeBid);
+$("finalizeBtn").addEventListener("click", finalizeAuction);
+$("cancelBtn").addEventListener("click", cancelListing);
+
+if (LISTING_ID > 0) {
+  refreshListing();
+  setInterval(refreshListing, 10000);
+  setInterval(updateCountdown, 1000);
+
+  // Auto-connect if wallet is already authorized
+  if (window.ethereum) {
+    window.ethereum.request({ method: "eth_accounts" }).then(accts => {
+      if (accts && accts.length > 0) connectWallet();
+    });
+  }
+} else {
+  $("currentBid").innerHTML = `<span style="color: var(--ink-muted); font-size: 14px;">listing pending</span>`;
+  $("bidBtnLabel").textContent = "Listing pending";
+  $("bidBtnSub").textContent = "set LISTING_ID once Manifold listing is created";
+  $("bidBtn").disabled = true;
+}
+</script>
+
+</body>
+</html>
